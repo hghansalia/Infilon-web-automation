@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Incident Management - Test Results Report</title>
+<style>
+  :root {
+    --bar: #333333; --ink: #1b1b1b; --muted: #6b6f76; --bg: #f4f5f7; --card: #ffffff; --line: #dcdfe4;
+    --gold: #8a6100; --red: #e4002b; --cyan: #00aeef; --blue: #2f5496; --ok: #1f8a3d; --ok-bg: #e6f4ea;
+    --grad: linear-gradient(90deg, #7b3f8f 0%, #e5243b 55%, #f7941d 100%);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Source Sans Pro", "Segoe UI", Calibri, Arial, sans-serif; font-size: 16px; line-height: 1.5; }
+  .topbar { background: var(--bar); color: #fff; display: flex; align-items: center; gap: 18px; padding: 10px 28px; position: sticky; top: 0; z-index: 10; }
+  .topbar .crumbs { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #cfd2d6; }
+  .topbar nav { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
+  .topbar nav a { color: #fff; text-decoration: none; font-size: 13px; padding: 5px 10px; border-radius: 14px; }
+  .topbar nav a:hover { background: rgba(255,255,255,.15); }
+  .accent { height: 5px; background: var(--grad); }
+  header.hero { background: #fff; border-bottom: 1px solid var(--line); padding: 30px 28px 24px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .tag { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); font-weight: 700; }
+  h1 { font-size: 34px; margin: 4px 0 6px; line-height: 1.15; }
+  .meta { color: var(--muted); font-size: 14px; display: flex; flex-wrap: wrap; gap: 6px 22px; }
+  .meta b { color: var(--ink); font-weight: 600; }
+  main { padding: 26px 28px 60px; }
+  section { margin: 0 0 28px; }
+  h2 { font-size: 22px; color: var(--blue); margin: 0 0 12px; padding-bottom: 6px; border-bottom: 2px solid transparent; border-image: var(--grad) 1; }
+  h3 { font-size: 17px; margin: 18px 0 8px; }
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  .card .label { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .card .value { font-size: 32px; font-weight: 700; margin-top: 2px; }
+  .card .sub { font-size: 13px; color: var(--muted); }
+  .card.pass .value { color: var(--ok); }
+  table { width: 100%; border-collapse: collapse; font-size: 14.5px; background: #fff; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th { text-align: left; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); background: #eceef2; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  .pill { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 12px; background: #e9eaee; color: #444; white-space: nowrap; }
+  .pill.ok { background: var(--ok-bg); color: var(--ok); }
+  .pill.smoke { background: #e2f6fd; color: #00769f; }
+  .pill.reg { background: #f3e9f7; color: #7b3f8f; }
+  .pill.crit { background: #fde3e7; color: #b0001f; }
+  .pill.high { background: #fdeadb; color: #b34a00; }
+  .pill.med { background: #fdf3d6; color: #8a6100; }
+  .pill.low { background: #e9eaee; color: #555; }
+  .pill.bug { background: #fde3e7; color: #b0001f; }
+  .pill.sug { background: #e2f6fd; color: #00769f; }
+  .tc { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 14px; overflow: hidden; }
+  .tc-head { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #fafbfc; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+  .tc-head b { font-size: 17px; }
+  .tc-head .t { flex: 1 1 280px; }
+  .tc-head .d { color: var(--muted); font-size: 14px; }
+  .tc ol { list-style: none; margin: 0; padding: 6px 16px 12px; counter-reset: n; }
+  .tc li { counter-increment: n; display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); align-items: baseline; }
+  .tc li:last-child { border-bottom: 0; }
+  .tc li::before { content: counter(n); flex: 0 0 24px; height: 24px; border-radius: 50%; background: var(--ok); color: #fff; font-weight: 700; font-size: 12px; display: grid; place-items: center; }
+  .tc li .s { flex: 1; }
+  .tc li .s small { display: block; color: var(--muted); font-size: 13px; }
+  .tc li .r { margin-left: auto; }
+  .note { border-left: 4px solid var(--gold); background: #fbf6e8; padding: 10px 14px; border-radius: 0 6px 6px 0; font-size: 14.5px; margin: 12px 0 0; }
+  code { font-family: Consolas, "Courier New", monospace; font-size: .92em; background: #eceef2; padding: 1px 5px; border-radius: 4px; }
+  .bars { display: grid; gap: 8px; }
+  .bar { display: grid; grid-template-columns: 90px 1fr 36px; gap: 10px; align-items: center; font-size: 14px; }
+  .bar .track { background: #e6e8ec; border-radius: 6px; height: 14px; overflow: hidden; }
+  .bar .fill { height: 100%; border-radius: 6px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+  @media (max-width: 760px) { .two { grid-template-columns: 1fr; } h1 { font-size: 26px; } .topbar nav { display: none; } }
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 20px; }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="crumbs">Incident Management &nbsp;/&nbsp; Test results</span>
+  <nav>
+    <a href="#summary">Summary</a>
+    <a href="#results">Test results</a>
+  </nav>
+</div>
+<div class="accent"></div>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="tag">Case 2 &middot; Automation results</span>
+    <h1>Incident Management &ndash; Test Results Report</h1>
+    <div class="meta">
+      <span><b>Candidate:</b> Hardik Hansalia</span>
+      <span><b>Application:</b> qa-test.tenforce.info &middot; Incident Management &ndash; Leuven</span>
+      <span><b>Run date:</b> 14 Dec 2026</span>
+      <span><b>Run mode:</b> headed Chrome &middot; 1 worker &middot; user sadmin</span>
+    </div>
+  </div>
+</header>
+
+<main>
+<div class="wrap">
+
+<section id="summary">
+  <h2>Summary</h2>
+  <div class="cards">
+    <div class="card pass"><div class="label">Tests passed</div><div class="value">3 / 3</div><div class="sub">0 failed &middot; 0 skipped</div></div>
+    <div class="card"><div class="label">Total run time</div><div class="value">2.7 min</div><div class="sub">latest full run</div></div>
+    <div class="card pass"><div class="label">Steps passed</div><div class="value">14 / 14</div><div class="sub">across the three tests</div></div>
+  </div>
+</section>
+
+<section id="results">
+  <h2>Test results</h2>
+  <table>
+    <tr><th style="width:9%">Test</th><th>Scenario</th><th style="width:13%">Tag</th><th style="width:11%">Duration</th><th style="width:11%">Result</th></tr>
+    <tr><td><b>TC-001</b></td><td>Create an incident from the Welcome shortcut (title = candidate name, location Production Area), set the location on the site map, submit for validation, find it in the Incident reports list</td><td><span class="pill smoke">@smoke</span></td><td>1.1 min</td><td><span class="pill ok">Passed</span></td></tr>
+    <tr><td><b>TC-002</b></td><td>Mandatory fields are enforced: the form cannot be submitted while required fields are missing, and nothing is created</td><td><span class="pill reg">@regression</span></td><td>43 s</td><td><span class="pill ok">Passed</span></td></tr>
+    <tr><td><b>TC-003</b></td><td>An incident that was just created can be deleted and disappears from the list</td><td><span class="pill reg">@regression</span></td><td>51 s</td><td><span class="pill ok">Passed</span></td></tr>
+  </table>
+
+  <h3>Step results</h3>
+
+  <div class="tc">
+    <div class="tc-head"><b>TC-001</b><span class="t">Reporter creates an incident, submits it for validation and finds it in the list</span><span class="pill ok">Passed</span></div>
+    <ol>
+      <li><span class="s">Log in and land on the Welcome page<small>Check: Welcome page loaded, greeting shown, "Create new incident report" shortcut present</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Open the creation form via the shortcut<small>Check: "Create new 'Incident reports' item" form is open</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Fill the mandatory fields (location "Production Area") and Create &amp; open<small>Check: opened item shows the entered title, a numeric incident number and status "Incident Created"</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Set the location where the incident occurred (marker on the site layout map)<small>Check: one marker is drawn, and it is still there after reloading the item</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Submit the incident for validation<small>Check: status changes to "Incident Validation"</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Find the incident in the Incident reports list<small>Check: filtered by title with the Filter icon, the list shows that exact incident number, title and status "Incident Validation"</small></span><span class="r pill ok">Passed</span></li>
+    </ol>
+  </div>
+
+  <div class="tc">
+    <div class="tc-head"><b>TC-002</b><span class="t">Incident cannot be created while mandatory fields are missing</span><span class="pill ok">Passed</span></div>
+    <ol>
+      <li><span class="s">Log in and open the creation form<small>Check: form is open</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Submit an empty form<small>Check: alert says exactly "Please give a valid title."; form stays open</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Submit with only a title<small>Check: alert lists Type, Description, Date of occurrence and Location; form stays open</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Cancel the form and confirm nothing was created<small>Check: the app asks to confirm discarding changes; the list has no incident with that title</small></span><span class="r pill ok">Passed</span></li>
+    </ol>
+  </div>
+
+  <div class="tc">
+    <div class="tc-head"><b>TC-003</b><span class="t">Reporter deletes an incident they just created</span><span class="pill ok">Passed</span></div>
+    <ol>
+      <li><span class="s">Log in and create an incident<small>Check: item opens with an incident number</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Delete it from the "More actions" menu<small>Check: confirmation text is "Are you sure you want to remove '&lt;title&gt;'?"; user returns to the list</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">The incident is gone from the list<small>Check: its incident number is not listed</small></span><span class="r pill ok">Passed</span></li>
+      <li><span class="s">Opening the deleted incident's URL<small>Check: page shows "Item is no longer available"</small></span><span class="r pill ok">Passed</span></li>
+    </ol>
+  </div>
+</section>
+
+</div>
+</main>
+<footer>Incident Management test results &middot; Hardik Hansalia</footer>
+</body>
+</html>
